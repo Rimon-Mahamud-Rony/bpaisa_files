@@ -368,9 +368,10 @@ $(function () {
   $('#previewModal').on('click', e => { if (e.target.id === 'previewModal') closePreview(); });
 
   /* ============================================================
-   * INIT — পেজ লোডের শুরুর কাজ
+   * INIT — পেজ লোডের শুরুর কাজ ok 
    * ============================================================ */
   $('#btnRefresh').on('click', loadFiles);
+  
   $('#year').text(new Date().getFullYear());
   renderAuth();
   loadFiles();
