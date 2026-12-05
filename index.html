@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- মোবাইল ফ্রেন্ডলি ভিউপোর্ট -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Drive Vault — Upload, Preview, Download</title>
+
+  <!-- ফন্ট: PT Serif (আপনার দেওয়া লিংক) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=PT+Serif:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CDN + jQuery CDN (কোনো কাস্টম CSS নেই) -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script>
+    /* Tailwind কনফিগ: ডিফল্ট sans ফন্ট হিসেবে PT Serif সেট (CSS না লিখে) */
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['"PT Serif"', 'serif'] } } } };
+  </script>
+</head>
+
+<!-- ব্যাকগ্রাউন্ড: সায়ান-আকাশী গ্রেডিয়েন্ট। গ্লাস ইফেক্ট দেখানোর জন্য ব্লার করা রঙিন গোলক নিচে আছে -->
+<body class="min-h-screen font-sans text-slate-800 bg-gradient-to-br from-sky-100 via-cyan-100 to-sky-200 relative overflow-x-hidden">
+
+  <!-- ডেকোরেটিভ রঙিন আকৃতি (কাঁচের পেছনে ব্লার ইফেক্ট স্পষ্ট করার জন্য) -->
+  <div class="fixed -top-16 -left-16 w-96 h-96 bg-cyan-300/60 blur-3xl pointer-events-none"></div>
+  <div class="fixed top-1/3 -right-20 w-96 h-96 bg-sky-300/55 blur-3xl pointer-events-none"></div>
+  <div class="fixed bottom-0 left-1/4 w-96 h-72 bg-sky-200/60 blur-3xl pointer-events-none"></div>
+  <div class="fixed top-1/2 left-1/2 w-72 h-72 bg-cyan-200/50 blur-3xl pointer-events-none"></div>
+
+  <div class="relative flex flex-col min-h-screen max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-5 gap-4">
+
+    <!-- ===================== সেকশন ১: HEADER ===================== -->
+    <header class="border bg-white/15 backdrop-blur-3xl border-white/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),inset_0_-1px_0_rgba(255,255,255,0.15),0_12px_40px_rgba(14,116,144,0.22)] px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="flex items-center justify-center ">
+          <img src="icon.jpeg" class="w-10 sm:w-14 h-10 sm:h-14">
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-bold text-lg leading-tight truncate">BPAISA Drive Vault</h1>
+          <p class="text-xs text-slate-600 truncate">Secure file sharing on Google Drive</p>
+        </div>
+      </div>
+      <!-- লগইন/লগআউট বাটন: JS থেকে স্ট্যাটাস অনুযায়ী টেক্সট ও দৃশ্যমানতা বদলায় -->
+      <div class="flex items-center gap-2">
+        <!-- <span id="userBadge" class="hidden sm:inline text-xs px-3 py-1  bg-white/30 border border-white/60">Authorized</span> -->
+        <button id="btnLogin" class="px-4 py-2  bg-sky-600/90 hover:bg-sky-700 text-white text-sm font-bold shadow transition">Login</button>
+        <button id="btnLogout" class="hidden px-4 py-2  bg-white/25 hover:bg-white/40 backdrop-blur-md border border-white/70 text-sm font-bold transition">Logout</button>
+      </div>
+    </header>
+
+    <!-- ===================== MAIN: মোবাইলে উপরে-নিচে, ডেস্কটপে বাম-ডান (২:৩) ===================== -->
+    <main class="grid grid-cols-1 lg:grid-cols-5 gap-4 flex-1">
+
+      <!-- ===================== সেকশন ২: MAIN BODY LEFT (আপলোড ফর্ম) ===================== -->
+      <section class="lg:col-span-2  border bg-white/15 backdrop-blur-3xl border-white/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),inset_0_-1px_0_rgba(255,255,255,0.15),0_12px_40px_rgba(14,116,144,0.22)] p-4 sm:p-5 self-start">
+        <h2 class="font-bold text-xl mb-3">Upload a file</h2>
+
+        <!-- লগইন না থাকলে এই বার্তা দেখাবে -->
+        <div id="lockedMsg" class="bg-red-300/20 backdrop-blur-md border border-white/60 p-4 text-sm text-red-700">
+          Please login to upload files. Use the Login button at the top.
+        </div>
+
+        <!-- লগইন থাকলে এই ফর্ম দেখাবে -->
+        <form id="uploadForm" class="hidden space-y-3" autocomplete="off">
+          <div>
+            <label class="block text-sm font-bold mb-1" for="fTitle">File title</label>
+            <input id="fTitle" required maxlength="60" class="w-full  bg-white/20 backdrop-blur-md border border-white/70 px-3 py-2 outline-none focus:ring-2 focus:ring-sky-300" placeholder="e.g. Office order / অফিস আদেশ">
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm font-bold mb-1" for="fName">Uploader name</label>
+              <input id="fName" required maxlength="40" class="w-full  bg-white/20 backdrop-blur-md border border-white/70 px-3 py-2 outline-none focus:ring-2 focus:ring-sky-300">
+            </div>
+            <div>
+              <label class="block text-sm font-bold mb-1" for="mobile">Mobile (only English)</label>
+              <input id="mobile" required inputmode="numeric" pattern="[0-9]{11}" title="10 to 17 digits" class="w-full  bg-white/20 backdrop-blur-md border border-white/70 px-3 py-2 outline-none focus:ring-2 focus:ring-sky-300">
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-bold mb-1" for="fFile">Choose file (max 10 MB)</label>
+            <input id="fFile" type="file" required class="w-full text-sm  bg-white/20 backdrop-blur-md border border-white/70 p-2 file:mr-3  file:border-0 file:bg-sky-600/90 file:text-white file:px-3 file:py-1 file:font-bold">
+          </div>
+
+          <!-- নির্বাচিত ফাইলের লাইভ প্রিভিউ (মাঝারি সাইজ) -->
+          <div id="localPreviewWrap" class="hidden  bg-white/20 backdrop-blur-md border border-white/70 p-2">
+            <div id="localPreview" class="h-56 sm:h-64 flex items-center justify-center overflow-hidden "></div>
+          </div>
+
+          <p id="fMsg" class="text-sm hidden"></p>
+
+          <div class="flex gap-2">
+            <button type="submit" id="btnUpload" class="flex-1 px-4 py-2  bg-sky-600/90 hover:bg-sky-700 text-white font-bold shadow transition disabled:opacity-50">Upload to Drive</button>
+            <!-- "মুছুন" বাটন: নির্বাচিত ফাইল ও প্রিভিউ ক্লিয়ার করে -->
+            <button type="button" id="btnClear" class="px-4 py-2  bg-red-500 hover:bg-red-700 text-white font-bold shadow transition">Remove</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ===================== সেকশন ৩: MAIN BODY RIGHT (ফাইল টেবিল) ===================== -->
+      <section class="lg:col-span-3  border bg-white/15 backdrop-blur-3xl border-white/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),inset_0_-1px_0_rgba(255,255,255,0.15),0_12px_40px_rgba(14,116,144,0.22)] p-4 sm:p-5 min-w-0">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold text-xl">Uploaded files</h2>
+          <button id="btnRefresh" class="px-3 py-1.5  bg-white/25 hover:bg-white/40 backdrop-blur-md border border-white/70 text-sm font-bold transition">Refresh</button>
+        </div>
+        <!-- ছোট স্ক্রিনে টেবিল অনুভূমিকভাবে স্ক্রল হবে -->
+        <div class="overflow-x-auto  bg-white/15 backdrop-blur-xl border border-white/60">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-sky-300/25 backdrop-blur-md">
+              <tr>
+                <th class="px-3 py-2 w-12">#</th>
+                <th class="px-3 py-2">File</th>
+                <th class="px-3 py-2 text-center">Preview</th>
+                <th class="px-3 py-2 text-center">Download</th>
+              </tr>
+            </thead>
+            <tbody id="fileRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===================== সেকশন ৪: FOOTER ===================== -->
+    <footer class="border bg-white/15 backdrop-blur-3xl border-white/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),inset_0_-1px_0_rgba(255,255,255,0.15),0_12px_40px_rgba(14,116,144,0.22)] px-4 py-4 text-center text-sm text-slate-700">
+      <p class="font-bold">Drive Vault</p>
+      <p class="text-xs mt-1">Files are stored in Google Drive. Naming: dd-mm-yy_Title_Name_NID</p>
+      <p class="text-xs mt-1">&copy; <span id="year"></span> All rights reserved.</p>
+    </footer>
+  </div>
+
+  <!-- ===================== লগইন মডাল ===================== -->
+  <div id="loginModal" class="hidden fixed inset-0 z-50 items-center justify-center bg-sky-900/20 backdrop-blur-md p-4">
+    <form id="loginForm" class="w-full max-w-sm  border border-white/70 bg-white/25 backdrop-blur-3xl shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_20px_60px_rgba(51,65,85,0.22)] p-5 space-y-3" autocomplete="off">
+      <h3 class="font-bold text-lg">Login</h3>
+      <div>
+        <label class="block text-sm font-bold mb-1" for="lDate">Joining date in public administration</label>
+        <input id="lDate" type="date" required class="w-full  bg-white/25 backdrop-blur-md border border-white/80 px-3 py-2 outline-none focus:ring-2 focus:ring-sky-300">
+      </div>
+      <div>
+        <label class="block text-sm font-bold mb-1" for="lKey">Secret key</label>
+        <input id="lKey" type="password" required class="w-full  bg-white/25 backdrop-blur-md border border-white/80 px-3 py-2 outline-none focus:ring-2 focus:ring-sky-300">
+      </div>
+      <p id="lMsg" class="hidden text-sm text-slate-600"></p>
+      <div class="flex gap-2">
+        <button type="submit" class="flex-1 px-4 py-2  bg-sky-600/90 hover:bg-sky-700 text-white font-bold transition">Login</button>
+        <button type="button" id="loginCancel" class="px-4 py-2  bg-white/25 hover:bg-white/40 backdrop-blur-md border border-white/80 font-bold transition">Cancel</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================== প্রিভিউ মডাল (Drive iframe প্রিভিউ) ===================== -->
+  <div id="previewModal" class="hidden fixed inset-0 z-50 items-center justify-center bg-sky-900/25 backdrop-blur-md p-3">
+    <div class="w-full max-w-4xl h-[85vh]  border border-white/70 bg-cyan-100/80 backdrop-blur-3xl shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_20px_60px_rgba(51,65,85,0.22)] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/70">
+        <h3 id="pvTitle" class="font-bold truncate"></h3>
+        <button id="pvClose" class="shrink-0 px-3 py-1  bg-red-600/80 hover:bg-red-800 text-white font-bold">Close</button>
+      </div>
+      <iframe id="pvFrame" class="flex-1 w-full bg-white" title="File preview"></iframe>
+    </div>
+  </div>
+
+<script>
+$(function () {
+
+  /* ============================================================
+   * CONFIG — এখানে আপনার নিজের মান বসান
+   * ============================================================ */
+  const CONFIG = {
+    //API_URL: 'PUT_YOUR_APPS_SCRIPT_EXEC_URL_HERE',
+    API_URL: 'https://script.google.com/macros/s/AKfycbxj7KwKLvNCstp9N_JB8XGiKLfmLh9HxM1yi-LDUmlNQJQmlW91J21UqH-DYVKUt1Cc7A/exec',
+    
+    
+    // Code.gs ডিপ্লয় করার পর পাওয়া /exec URL
+    SECRET_KEY: 'assistant_programmer_2026',        
+    // সিক্রেট কি
+    JOIN_DATE: '2026-01-20',                        
+    // সঠিক জয়েনিং তারিখ (YYYY-MM-DD) — আপনার তারিখ বসান
+    MAX_MB: 10                                      
+    // সর্বোচ্চ ফাইল সাইজ
+  };
+
+  /* ============================================================
+   * সহায়ক ফাংশন (Helpers)
+   * ============================================================ */
+
+  /** HTML escape: ফাইলের নাম থেকে স্ক্রিপ্ট ইনজেকশন ঠেকায় */
+  const esc = s => $('<div>').text(s).html();
+
+  /** নামের জন্য অনিরাপদ অক্ষর (_ / \ ইত্যাদি) সরিয়ে স্পেস দেয়; "_" আমরা ডিলিমিটার হিসেবে ব্যবহার করি */
+  const clean = s => s.replace(/[_\\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim();
+
+  /** আজকের তারিখ dd-mm-yy ফরম্যাটে */
+  function today() {
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    return p(d.getDate()) + '-' + p(d.getMonth() + 1) + '-' + String(d.getFullYear()).slice(-2);
+  }
+
+  /** dd-mm-yy স্ট্রিং থেকে Date অবজেক্ট (সর্টিংয়ের জন্য) */
+  function toDate(s) {
+    const [d, m, y] = s.split('-').map(Number);
+    return new Date(2000 + y, m - 1, d);
+  }
+
+  /** ফাইলের নাম ভেঙে {date,title,name,nid} বের করে। ফরম্যাট: dd-mm-yy_title_name_nid.ext */
+  function parseName(full) {
+    const base = full.replace(/\.[^.]+$/, '');
+    const parts = base.split('_');
+    if (parts.length < 4 || !/^\d{2}-\d{2}-\d{2}$/.test(parts[0])) {
+      return { date: '', title: full, name: 'Unknown', nid: '' }; // নিয়ম না মানলে পুরো নাম দেখাবে
+    }
+    return { date: parts[0], title: parts.slice(1, -2).join(' '), name: parts[parts.length - 2], nid: parts[parts.length - 1] };
+  }
+
+  /** মডাল খোলা/বন্ধ (Tailwind এর hidden/flex ক্লাস টগল) */
+  const openModal  = $m => $m.removeClass('hidden').addClass('flex');
+  const closeModal = $m => $m.addClass('hidden').removeClass('flex');
+
+  /* ============================================================
+   * AUTH — লগইন/লগআউট
+   * ============================================================ */
+
+  /** লগইন আছে কিনা (sessionStorage; ট্যাব বন্ধ হলে লগআউট) */
+  function isLoggedIn() {
+    try { return sessionStorage.getItem('dv_auth') === '1'; } catch (e) { return false; }
+  }
+
+  /** লগইন স্ট্যাটাস অনুযায়ী UI আপডেট: বাটন, ব্যাজ, ফর্ম/লক বার্তা */
+  function renderAuth() {
+    const on = isLoggedIn();
+    $('#btnLogin').toggleClass('hidden', on);
+    $('#btnLogout, #uploadForm').toggleClass('hidden', !on);
+    $('#userBadge').toggleClass('hidden', !on);
+    $('#lockedMsg').toggleClass('hidden', on);
+  }
+
+  /** লগইন ফর্ম সাবমিট: জয়েনিং তারিখ + সিক্রেট কি দুটোই মিলতে হবে */
+  $('#loginForm').on('submit', function (e) {
+    e.preventDefault();
+    const ok = $('#lDate').val() === CONFIG.JOIN_DATE && $('#lKey').val() === CONFIG.SECRET_KEY;
+    if (!ok) { $('#lMsg').text('Joining date or secret key is incorrect.').removeClass('hidden'); return; }
+    try { sessionStorage.setItem('dv_auth', '1'); } catch (e) {}
+    this.reset(); $('#lMsg').addClass('hidden');
+    closeModal($('#loginModal')); renderAuth();
+  });
+
+  $('#btnLogin').on('click', () => openModal($('#loginModal')));
+  $('#loginCancel').on('click', () => closeModal($('#loginModal')));
+  $('#btnLogout').on('click', () => { try { sessionStorage.removeItem('dv_auth'); } catch (e) {} clearSelection(); renderAuth(); });
+
+  /* ============================================================
+   * LOCAL PREVIEW — আপলোডের আগে নির্বাচিত ফাইলের প্রিভিউ
+   * ============================================================ */
+  let localUrl = null;
+
+  /** আগের object URL মুছে মেমোরি মুক্ত করে এবং ফাইল ফিল্ড/প্রিভিউ ক্লিয়ার করে */
+  function clearSelection() {
+    if (localUrl) { URL.revokeObjectURL(localUrl); localUrl = null; }
+    $('#fFile').val(''); $('#localPreview').empty(); $('#localPreviewWrap').addClass('hidden'); $('#fMsg').addClass('hidden');
+  }
+  $('#btnClear').on('click', clearSelection);
+
+  /** ফাইল বদলালে: ছবি → <img>, PDF → <iframe>, অন্যথায় নাম+সাইজ দেখায় */
+  $('#fFile').on('change', function () {
+    const f = this.files[0];
+    if (!f) return clearSelection();
+    if (f.size > CONFIG.MAX_MB * 1024 * 1024) { clearSelection(); return showMsg('File is larger than ' + CONFIG.MAX_MB + ' MB.', true); }
+    if (localUrl) URL.revokeObjectURL(localUrl);
+    localUrl = URL.createObjectURL(f);
+    const $box = $('#localPreview').empty();
+    if (f.type.startsWith('image/')) $box.append($('<img>', { src: localUrl, class: 'max-h-full max-w-full object-contain' }));
+    else if (f.type === 'application/pdf') $box.append($('<iframe>', { src: localUrl, class: 'w-full h-full bg-white' }));
+    else $box.append($('<p>', { class: 'text-sm text-center px-2', text: f.name + ' (' + Math.round(f.size / 1024) + ' KB) — no preview available' }));
+    $('#localPreviewWrap').removeClass('hidden');
+  });
+
+  /** ফর্মের নিচে বার্তা (সফল=সবুজ, ত্রুটি=লাল) */
+  function showMsg(t, err) {
+    $('#fMsg').text(t).removeClass('hidden text-slate-600 text-emerald-700').addClass(err ? 'text-slate-600' : 'text-emerald-700');
+  }
+
+  /* ============================================================
+   * UPLOAD — নাম তৈরি করে Apps Script এ পাঠানো
+   * ============================================================ */
+
+  /** ফাইলকে base64 স্ট্রিং বানায় (Apps Script এ পাঠানোর জন্য) */
+  function toBase64(file) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result.split(',')[1]);
+      r.onerror = () => rej(new Error('Could not read file'));
+      r.readAsDataURL(file);
+    });
+  }
+
+  /** আপলোড সাবমিট: নাম = dd-mm-yy_শিরোনাম_নাম_NID.ext */
+  $('#uploadForm').on('submit', async function (e) {
+    e.preventDefault();
+    if (!isLoggedIn()) return;
+    const f = $('#fFile')[0].files[0];
+    if (!f) return showMsg('Please choose a file.', true);
+    const ext = f.name.includes('.') ? '.' + f.name.split('.').pop() : '';
+    const finalName = [today(), clean($('#fTitle').val()), clean($('#fName').val()), $('#mobile').val().trim()].join('_') + ext;
+
+    $('#btnUpload').prop('disabled', true).text('Uploading...');
+    try {
+      const data = await toBase64(f);
+      // text/plain ব্যবহার করায় CORS preflight লাগে না (Apps Script এর জন্য জরুরি)
+      const res = await $.ajax({
+        url: CONFIG.API_URL, method: 'POST', contentType: 'text/plain;charset=utf-8', dataType: 'json',
+        data: JSON.stringify({ key: CONFIG.SECRET_KEY, name: finalName, mime: f.type || 'application/octet-stream', data })
+      });
+      if (!res.ok) throw new Error(res.error || 'Upload failed');
+      showMsg('Uploaded as ' + finalName, false);
+      this.reset(); clearSelection(); showMsg('Uploaded as ' + finalName, false);
+      loadFiles();
+    } catch (err) {
+      showMsg(err.message || 'Upload failed. Check API_URL.', true);
+    } finally {
+      $('#btnUpload').prop('disabled', false).text('Upload to Drive');
+    }
+  });
+
+  /* ============================================================
+   * LIST — Drive থেকে ফাইল এনে টেবিল রেন্ডার
+   * ============================================================ */
+
+  /** ফাইল তালিকা আনে, নতুন আগে সাজায় (ফাইলনামের তারিখ অনুযায়ী) */
+  function loadFiles() {
+    $('#fileRows').html('<tr><td colspan="4" class="px-3 py-6 text-center">Loading...</td></tr>');
+    $.getJSON(CONFIG.API_URL).done(res => renderRows(res.files || []))
+      .fail(() => $('#fileRows').html('<tr><td colspan="4" class="px-3 py-6 text-center text-slate-600">Could not load files. Check API_URL.</td></tr>'));
+  }
+
+  /** প্রতিটি ফাইলের জন্য সারি: ক্রমিক নং (অটো), শিরোনাম+তারিখ+নাম, প্রিভিউ, ডাউনলোড */
+  function renderRows(files) {
+    const items = files.map(f => ({ f, p: parseName(f.name) }))
+      .sort((a, b) => (b.p.date ? toDate(b.p.date) : 0) - (a.p.date ? toDate(a.p.date) : 0));
+    if (!items.length) return $('#fileRows').html('<tr><td colspan="4" class="px-3 py-6 text-center">No files yet. Login and upload the first one.</td></tr>');
+
+    $('#fileRows').html(items.map((it, i) => `
+      <tr class="border-t border-white/60 hover:bg-white/30">
+        <td class="px-3 py-2 font-bold">${i + 1}</td>
+        <td class="px-3 py-2 min-w-[10rem]">
+          <p class="font-bold break-words">${esc(it.p.title)}</p>
+          <p class="text-xs text-slate-600">Date: ${esc(it.p.date || '—')} &bull;  Uploaded by- ${esc(it.p.name)}</p>
+        </td>
+        <td class="px-3 py-2 text-center">
+          <button class="btnPreview px-3 py-1  bg-sky-600/90 hover:bg-sky-700 text-white text-xs font-bold" data-id="${esc(it.f.id)}" data-title="${esc(it.p.title)}">View</button>
+        </td>
+        <td class="px-3 py-2 text-center">
+          <a class="inline-block px-3 py-1  bg-cyan-600/80 hover:bg-cyan-700 text-white text-xs font-bold" href="https://drive.google.com/uc?export=download&id=${encodeURIComponent(it.f.id)}">Get</a>
+        </td>
+      </tr>`).join(''));
+  }
+
+  /* ============================================================
+   * PREVIEW MODAL — Drive এর /preview পেজ iframe এ খোলে
+   * ============================================================ */
+  $('#fileRows').on('click', '.btnPreview', function () {
+    $('#pvTitle').text($(this).data('title'));
+    $('#pvFrame').attr('src', 'https://drive.google.com/file/d/' + encodeURIComponent($(this).data('id')) + '/preview');
+    openModal($('#previewModal'));
+  });
+  /** মডাল বন্ধ করলে iframe খালি করা হয় (ভিডিও/অডিও বন্ধ হয়) */
+  function closePreview() { closeModal($('#previewModal')); $('#pvFrame').attr('src', 'about:blank'); }
+  $('#pvClose').on('click', closePreview);
+  $('#previewModal').on('click', e => { if (e.target.id === 'previewModal') closePreview(); });
+
+  /* ============================================================
+   * INIT — পেজ লোডের শুরুর কাজ
+   * ============================================================ */
+  $('#btnRefresh').on('click', loadFiles);
+  $('#year').text(new Date().getFullYear());
+  renderAuth();
+  loadFiles();
+});
+</script>
+</body>
+</html>
