@@ -124,7 +124,7 @@
     <!-- ===================== সেকশন ৪: FOOTER ===================== -->
     <footer class="border bg-white/15 backdrop-blur-3xl border-white/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),inset_0_-1px_0_rgba(255,255,255,0.15),0_12px_40px_rgba(14,116,144,0.22)] px-4 py-4 text-center text-sm text-slate-700">
       <p class="font-bold">Drive Vault</p>
-      <p class="text-xs mt-1">Files are stored in Google Drive. Naming: dd-mm-yy_Title_Name_NID</p>
+      <p class="text-xs mt-1">Files are stored in Google Drive. Naming: dd-mm-yy_Title_Name_mobile</p>
       <p class="text-xs mt-1">&copy; <span id="year"></span> All rights reserved.</p>
     </footer>
   </div>
@@ -202,14 +202,14 @@ $(function () {
     return new Date(2000 + y, m - 1, d);
   }
 
-  /** ফাইলের নাম ভেঙে {date,title,name,nid} বের করে। ফরম্যাট: dd-mm-yy_title_name_nid.ext */
+  /** ফাইলের নাম ভেঙে {date,title,name,mobile} বের করে। ফরম্যাট: dd-mm-yy_title_name_mobile.ext */
   function parseName(full) {
     const base = full.replace(/\.[^.]+$/, '');
     const parts = base.split('_');
     if (parts.length < 4 || !/^\d{2}-\d{2}-\d{2}$/.test(parts[0])) {
-      return { date: '', title: full, name: 'Unknown', nid: '' }; // নিয়ম না মানলে পুরো নাম দেখাবে
+      return { date: '', title: full, name: 'Unknown', mobile: '' }; // নিয়ম না মানলে পুরো নাম দেখাবে
     }
-    return { date: parts[0], title: parts.slice(1, -2).join(' '), name: parts[parts.length - 2], nid: parts[parts.length - 1] };
+    return { date: parts[0], title: parts.slice(1, -2).join(' '), name: parts[parts.length - 2], mobile: parts[parts.length - 1] };
   }
 
   /** মডাল খোলা/বন্ধ (Tailwind এর hidden/flex ক্লাস টগল) */
@@ -293,7 +293,7 @@ $(function () {
     });
   }
 
-  /** আপলোড সাবমিট: নাম = dd-mm-yy_শিরোনাম_নাম_NID.ext */
+  /** আপলোড সাবমিট: নাম = dd-mm-yy_শিরোনাম_নাম_mobile.ext */
   $('#uploadForm').on('submit', async function (e) {
     e.preventDefault();
     if (!isLoggedIn()) return;
@@ -343,7 +343,7 @@ $(function () {
         <td class="px-3 py-2 font-bold">${i + 1}</td>
         <td class="px-3 py-2 min-w-[10rem]">
           <p class="font-bold break-words">${esc(it.p.title)}</p>
-          <p class="text-xs text-slate-600">Date: ${esc(it.p.date || '—')} &bull;  Uploaded by- ${esc(it.p.name)}</p>
+          <p class="text-xs text-slate-600">Date: ${esc(it.p.date || '—')} &bull;  Uploaded by- ${esc(it.p.name)} (${esc(it.p.mobile)})</p>
         </td>
         <td class="px-3 py-2 text-center">
           <button class="btnPreview px-3 py-1  bg-sky-600/90 hover:bg-sky-700 text-white text-xs font-bold" data-id="${esc(it.f.id)}" data-title="${esc(it.p.title)}">View</button>
